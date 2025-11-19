@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Демо антибот-защиты</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f7f9fb; color: #333; line-height: 1.6; }
+
+    /* === КВИЗ FLEXBE СТИЛЬ === */
+.quiz-wrapper * { all: unset; display: revert; box-sizing: border-box; }
+
+.quiz-wrapper{
+  min-height:100svh; display:flex; align-items:center; justify-content:center;
+  padding:24px; background:linear-gradient(180deg,#f6f9fc 0%,#eef3f8 100%);
+}
+.quiz{
+  width:min(880px,96vw); background:#fff; border-radius:20px;
+  box-shadow:0 20px 60px rgba(10,61,98,.15); overflow:hidden;
+  display:grid; grid-template-columns:1fr;
+}
+.quiz__header{
+  background:#0a3d62; color:#fff; padding:18px 22px; display:flex; align-items:center; gap:12px;
+}
+.quiz__logo{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center;font-weight:700;}
+.quiz__title{font-weight:800;}
+.quiz__progress{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;opacity:.9;}
+.bar{width:160px;height:8px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden;}
+.bar>span{display:block;height:100%;background:#fff;width:0%}
+.quiz__body{padding:28px 28px 22px;}
+.step{display:none;animation:fade .35s ease;}
+.step.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.q{font-size:22px;font-weight:800;color:#0a3d62;margin-bottom:16px;}
+.options{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);}
+.btn-opt{border:1px solid #e7eef7;border-radius:14px;padding:16px 14px;background:#f8fbff;cursor:pointer;text-align:center;transition:.2s;font-weight:600;}
+.btn-opt:hover{transform:translateY(-1px);background:#f0f6ff;}
+.btn-opt.active{outline:2px solid #0a3d62;background:#e8f3ff;}
+.controls{display:flex;gap:10px;justify-content:space-between;margin-top:22px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 18px;border-radius:12px;border:1px solid #e7eef7;background:#fff;cursor:pointer;transition:.2s;font-weight:700;}
+.btn--primary{background:#ff6b6b;color:#fff;border-color:transparent;}
+.btn--primary:hover{filter:brightness(.98);transform:translateY(-1px);}
+.muted{color:#6b7a90;font-size:13px;margin-top:6px;}
+.lead{display:grid;gap:12px;grid-template-columns:1fr 1fr;}
+.field{display:grid;gap:8px;}
+.input{padding:14px 12px;border-radius:12px;border:1px solid #e7eef7;font-size:16px;background:#f9fbfd;}
+.result{border:1px dashed #e7eef7;padding:14px;border-radius:12px;background:#fbfdff;margin-top:10px;font-size:14px;}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;font-size:13px;font-weight:700;}
+.ok{background:#e9f7f0;color:#18a957;}
+.warn{background:#fff6e5;color:#996b00;}
+.deny{background:#ffeaea;color:#d9534f;}
+.footer{padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #e7eef7;background:#fcfdff;}
+.hint{font-size:12px;color:#6b7a90}
+.debug-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 13px; margin-bottom: 16px; }
+.debug-section { margin-bottom: 12px; }
+.debug-title { font-weight: 600; margin-bottom: 6px; color: #0a3d62; }
+.debug-line { margin-bottom: 4px; }
+.debug-status { margin-top: 12px; padding: 12px; border-radius: 8px; text-align: center; font-weight: 600; font-size: 14px; }
+
+@media(max-width:680px){
+  .options{grid-template-columns:1fr}
+  .lead{grid-template-columns:1fr}
+  .quiz__header{flex-wrap:wrap;gap:8px}
+  .quiz__progress{width:100%}
+  .bar{flex:1}
+  .debug-grid { grid-template-columns: 1fr; }
+}
+  </style>
+</head>
+<body>
+  <!-- ТОЛЬКО КВИЗ -->
+  <div class="quiz-wrapper">
+    <div class="quiz" id="quiz">
+      <div class="quiz__header">
+        <div class="quiz__logo">GB</div>
+        <div class="quiz__title">Демо антибот-защиты</div>
+        <div class="quiz__progress">
+          <span id="pText">1 / 6</span>
+          <div class="bar"><span id="pBar"></span></div>
+        </div>
+      </div>
+      <div class="quiz__body">
+        <div class="step active" data-step="1">
+          <div class="q">1. Какая у вас сумма долга?</div>
+          <div class="options">
+            <button class="btn-opt" data-name="debt" data-value="до 300 тыс.">До 300 тыс.</button>
+            <button class="btn-opt" data-name="debt" data-value="300–500 тыс.">300–500 тыс.</button>
+            <button class="btn-opt" data-name="debt" data-value="более 500 тыс.">Более 500 тыс.</button>
+          </div>
+        </div>
+
+        <div class="step" data-step="2">
+          <div class="q">2. Есть ли просрочки?</div>
+          <div class="options">
+            <button class="btn-opt" data-name="delay" data-value="нет">Нет</button>
+            <button class="btn-opt" data-name="delay" data-value="менее 3 мес.">Менее 3 мес.</button>
+            <button class="btn-opt" data-name="delay" data-value="более 3 мес.">Более 3 мес.</button>
+          </div>
+        </div>
+
+        <div class="step" data-step="3">
+          <div class="q">3. Работаете официально?</div>
+          <div class="options">
+            <button class="btn-opt" data-name="job" data-value="да">Да</button>
+            <button class="btn-opt" data-name="job" data-value="нет">Нет</button>
+          </div>
+        </div>
+
+        <div class="step" data-step="4">
+          <div class="q">4. Есть ли имущество кроме жилья?</div>
+          <div class="options">
+            <button class="btn-opt" data-name="property" data-value="нет">Нет</button>
+            <button class="btn-opt" data-name="property" data-value="есть, хочу сохранить">Есть, хочу сохранить</button>
+            <button class="btn-opt" data-name="property" data-value="готов продать">Готов продать</button>
+          </div>
+        </div>
+
+        <div class="step" data-step="5">
+          <div class="q">5. Оставьте контакт для результата</div>
+          <div class="lead" id="leadForm">
+            <div class="field">
+              <label>Ваше имя</label>
+              <input id="quizName" class="input" placeholder="Иван">
+            </div>
+            <div class="field">
+              <label>Телефон</label>
+              <input id="quizPhone" class="input" placeholder="+7 900 000-00-00">
+            </div>
+            <!-- HONEYPOT ПОЛЕ (скрытое) -->
+            <input type="text" id="quizHoneypot" style="display: none !important; opacity: 0; position: absolute; left: -9999px;" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="result" id="summaryBox" style="display:none;"></div>
+        </div>
+
+        <!-- ШАГ 6 - РЕЗУЛЬТАТЫ АНТИБОТА -->
+        <div class="step" data-step="6">
+          <div class="q">Результат проверки</div>
+          
+          <div class="result" style="display:block; background:#f8fafc; border:1px solid #e2e8f0;">
+            <div style="margin-bottom:16px; font-weight:600; color:#0a3d62;">🤖 ДАННЫЕ АНТИБОТ-АНАЛИЗА</div>
+            
+            <div class="debug-grid">
+              <!-- Тайминги -->
+              <div class="debug-section">
+                <div class="debug-title">⏱ Тайминги</div>
+                <div class="debug-line" id="debugDuration">• Общее время: 0 сек</div>
+                <div class="debug-line" id="debugAvgInterval">• Средний интервал: 0 мс</div>
+                <div class="debug-line" id="debugFastClicks">• Быстрые клики: 0</div>
+              </div>
+              
+              <!-- События -->
+              <div class="debug-section">
+                <div class="debug-title">🎯 События</div>
+                <div class="debug-line" id="debugClicks">• Клики: 0</div>
+                <div class="debug-line" id="debugPaste">• Вставка в телефон: НЕТ</div>
+                <div class="debug-line" id="debugFakeClick">• Хонипот: НЕТ</div>
+              </div>
+              
+              <!-- Оценка -->
+              <div class="debug-section">
+                <div class="debug-title">📊 Оценка</div>
+                <div class="debug-line" id="debugHeuristic">• Эвристики: 0/100</div>
+                <div class="debug-line" id="debugAI">• AI-анализ: 0/100</div>
+                <div class="debug-line" id="debugVerdict">• Вердикт: —</div>
+              </div>
+              
+              <!-- Причины -->
+              <div class="debug-section">
+                <div class="debug-title">🔍 Причины</div>
+                <div class="debug-line" id="debugReasons">• Анализ...</div>
+              </div>
+            </div>
+            
+            <!-- Статус -->
+            <div id="debugStatus" class="debug-status">
+              ⏳ Проверяем поведение...
+            </div>
+          </div>
+
+          <!-- Кнопки действий -->
+          <div class="controls" style="margin-top:20px; justify-content:center; gap:16px;">
+            <button class="btn btn--primary" onclick="goToPricing()">
+              🚀 Попробовать бесплатно
+            </button>
+          </div>
+          
+          <div class="muted" style="text-align:center; margin-top:12px;">
+            Это демо-версия. Получите полный доступ к антиботу для вашего сайта
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn--ghost" id="prevBtn" disabled>← Назад</button>
+          <button class="btn btn--primary" id="nextBtn">Далее →</button>
+        </div>
+        <div class="muted">Ответьте на 5 вопросов, чтобы проверить антибот-защиту</div>
+      </div>
+      <div class="footer">
+        <div class="hint">GigaChat антибот включён • Поведение анализируется</div>
+        <div class="hint" id="status">Шаг 1 из 6</div>
+      </div>
+    </div>
+  </div>
+
+<script src="https://unpkg.com/imask"></script>
+<script>
+  // === НОВЫЙ СЕРВЕР GIGACHAT ===
+  const QUIZ_URL = "https://gigabot-2x46.onrender.com/quiz";
+
+  // === СБОР ПОВЕДЕНЧЕСКИХ ДАННЫХ ===
+  window.mouseMovements = [];
+  window.questionTimings = [];
+  window.clickPositions = [];
+  let questionStartTime = Date.now();
+
+  document.addEventListener('mousemove', (e) => {
+    window.mouseMovements.push({x: e.clientX, y: e.clientY, timestamp: Date.now()});
+  });
+
+  document.addEventListener('click', (e) => {
+    window.clickPositions.push({x: e.clientX, y: e.clientY, timestamp: Date.now()});
+  });
+
+  function startQuestionTimer() { questionStartTime = Date.now(); }
+  function recordQuestionTime() {
+    if (questionStartTime) {
+      window.questionTimings.push({question: step, timeSpent: Date.now() - questionStartTime});
+    }
+  }
+
+  // === КОД КВИЗА ===
+  let step = 1;
+  const total = 6;
+  const answers = {};
+  const events = [];
+  let last = Date.now();
+
+  const $ = s => document.querySelector(s);
+  const $$ = s => document.querySelectorAll(s);
+  const steps = $$(".step");
+  const pText = $("#pText");
+  const pBar = $("#pBar");
+  const status = $("#status");
+
+  function showStep(n){
+  if (step > 1) recordQuestionTime();
+  steps.forEach(s=>s.classList.remove("active"));
+  steps[n-1].classList.add("active");
+  pText.textContent = n+" / "+total;
+  pBar.style.width = ((n-1)/(total-1))*100+"%";
+  status.textContent = "Шаг "+n+" из "+total;
+  $("#prevBtn").disabled = n===1;
+  
+  if(n === 6) {
+    $("#nextBtn").style.display = "none";
+  } else {
+    $("#nextBtn").style.display = "inline-flex";
+    $("#nextBtn").textContent = n<total ? "Далее →" : "Отправить";
+  }
+  
+  startQuestionTimer();
+}
+
+  function pushEvent(type,label){
+    const now=Date.now();
+    events.push({type,label,intervalMs:now-last,timestamp:now});
+    last=now;
+  }
+
+  // Функция обновления debug-информации
+function updateDebugInfo(quizData, antibotResult) {
+  // Тайминги
+  const duration = quizData.durationMs / 1000;
+  const intervals = quizData.events.map(e => e.intervalMs || 0);
+  const avgInterval = intervals.length ? intervals.reduce((a, b) => a + b) / intervals.length : 0;
+  const fastClicks = quizData.events.filter(e => e.intervalMs < 150).length;
+  
+  document.getElementById('debugDuration').textContent = `• Общее время: ${duration.toFixed(1)} сек`;
+  document.getElementById('debugAvgInterval').textContent = `• Средний интервал: ${Math.round(avgInterval)} мс`;
+  document.getElementById('debugFastClicks').textContent = `• Быстрые клики: ${fastClicks}`;
+  
+  // События
+  const clicks = quizData.events.filter(e => e.type === 'click' && e.label).length;
+  const hasPaste = quizData.events.some(e => e.type === 'paste');
+  
+  document.getElementById('debugClicks').textContent = `• Клики: ${clicks}`;
+  document.getElementById('debugPaste').textContent = `• Вставка в телефон: ${hasPaste ? 'ДА ⚠️' : 'НЕТ ✅'}`;
+  document.getElementById('debugFakeClick').textContent = `• Хонипот: ${quizData.honeypot ? 'ЗАПОЛНЕН 🚨' : 'НЕТ ✅'}`;
+  
+  // Поведенческие данные
+  const mousePoints = quizData.behaviorData?.mouseMovements?.length || 0;
+  const questionTimes = quizData.behaviorData?.questionTimings?.length || 0;
+  const clickPoints = quizData.behaviorData?.clickPositions?.length || 0;
+  
+  document.getElementById('debugHeuristic').textContent = `• Движения мыши: ${mousePoints} точек`;
+  document.getElementById('debugAI').textContent = `• Время на вопросы: ${questionTimes} записей`;
+  document.getElementById('debugVerdict').textContent = `• Позиции кликов: ${clickPoints} точек`;
+  
+  // Оценка антибота
+  if (antibotResult) {
+    document.getElementById('debugReasons').textContent = `• ${antibotResult.reason || 'Анализ завершён'}`;
+    
+    const statusEl = document.getElementById('debugStatus');
+    if (antibotResult.action === 'allow') {
+      statusEl.innerHTML = `✅ <strong>ЧЕЛОВЕК</strong> - оценка ${antibotResult.score}/100`;
+      statusEl.style.background = '#ecfdf5';
+      statusEl.style.color = '#065f46';
+    } else if (antibotResult.action === 'challenge') {
+      statusEl.innerHTML = `⚠️ <strong>ПОДОЗРИТЕЛЬНО</strong> - оценка ${antibotResult.score}/100`;
+      statusEl.style.background = '#fffbeb';
+      statusEl.style.color = '#92400e';
+    } else {
+      statusEl.innerHTML = `⛔️ <strong>БОТ</strong> - оценка ${antibotResult.score}/100`;
+      statusEl.style.background = '#fef2f2';
+      statusEl.style.color = '#dc2626';
+    }
+  }
+}
+
+  function goToPricing() {
+    window.open('https://твой-сайт.ру#try', '_blank');
+  }
+
+  $$(".btn-opt").forEach(btn=>{
+  btn.onclick=()=>{
+    const name=btn.dataset.name,val=btn.dataset.value;
+    btn.parentElement.querySelectorAll(".btn-opt").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    answers[name]=val;
+    pushEvent("click",name+":"+val);
+    if(step<5) setTimeout(()=>showStep(++step),200);
+  };
+});
+
+  $("#prevBtn").onclick=()=>{if(step>1)showStep(--step);}
+
+  $("#nextBtn").onclick=async()=>{
+    if(step<4){showStep(++step);return;}
+    if(step===4){showStep(++step);}
+    else if(step === 5){
+      const name=$("#quizName").value.trim();
+      let phone=$("#quizPhone").value.replace(/[^0-9+]/g,"");
+      const honeypot=$("#quizHoneypot").value;
+      if(phone&&!phone.startsWith("+7"))phone="+7"+phone.replace(/^8/,"").slice(-10);
+      if(!name||phone.length<12)return alert("Введите корректные данные");
+
+      // МГНОВЕННО показываем анализ на шаге 5
+      const quizBody = document.querySelector('.quiz__body');
+      quizBody.innerHTML = `
+        <div style="text-align:center;padding:60px 20px;">
+          <div style="font-size:24px;font-weight:700;color:#0a3d62;margin-bottom:10px;">Идёт анализ поведения</div>
+          <div style="font-size:16px;color:#6b7a90;">GigaChat проверяет данные...</div>
+        </div>
+      `;
+
+      // ФОНГОМ делаем антибот проверку и показываем отчет
+      const userId=localStorage.getItem("userId")||("user_"+Math.random().toString(36).slice(2,10));
+      localStorage.setItem("userId",userId);
+      
+      const behaviorData = {
+        mouseMovements: window.mouseMovements || [],
+        questionTimings: window.questionTimings || [],
+        clickPositions: window.clickPositions || [],
+        userAgent: navigator.userAgent
+      };
+
+      const payload = {
+        userId, 
+        answers, 
+        events, 
+        phone, 
+        honeypot, 
+        durationMs: Date.now() - events[0]?.timestamp || 0,
+        behaviorData
+      };
+      
+      try{
+        const r=await fetch(QUIZ_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        const d=await r.json();
+        console.log("GIGACHAT ANTIBOT DEBUG:", d);
+        
+        // Когда готов отчет - показываем его
+        setTimeout(() => {
+          // Показываем отчет
+          quizBody.innerHTML = `
+            <div class="step active" data-step="6">
+              <div class="q">Результат проверки</div>
+              <div class="result" style="display:block; background:#f8fafc; border:1px solid #e2e8f0;">
+                <div style="margin-bottom:16px; font-weight:600; color:#0a3d62;">🤖 ДАННЫЕ АНТИБОТ-АНАЛИЗА</div>
+                <div class="debug-grid">
+                  <div class="debug-section">
+                    <div class="debug-title">⏱ Тайминги</div>
+                    <div class="debug-line" id="debugDuration">• Общее время: 0 сек</div>
+                    <div class="debug-line" id="debugAvgInterval">• Средний интервал: 0 мс</div>
+                    <div class="debug-line" id="debugFastClicks">• Быстрые клики: 0</div>
+                  </div>
+                  <div class="debug-section">
+                    <div class="debug-title">🎯 События</div>
+                    <div class="debug-line" id="debugClicks">• Клики: 0</div>
+                    <div class="debug-line" id="debugPaste">• Вставка в телефон: НЕТ</div>
+                    <div class="debug-line" id="debugFakeClick">• Хонипот: НЕТ</div>
+                  </div>
+                  <div class="debug-section">
+                    <div class="debug-title">📊 Оценка</div>
+                    <div class="debug-line" id="debugHeuristic">• Эвристики: 0/100</div>
+                    <div class="debug-line" id="debugAI">• AI-анализ: 0/100</div>
+                    <div class="debug-line" id="debugVerdict">• Вердикт: —</div>
+                  </div>
+                  <div class="debug-section">
+                    <div class="debug-title">🔍 Причины</div>
+                    <div class="debug-line" id="debugReasons">• Анализ...</div>
+                  </div>
+                </div>
+                <div id="debugStatus" class="debug-status">⏳ Проверяем поведение...</div>
+              </div>
+            </div>
+          `;
+          updateDebugInfo(payload, d);
+        }, 3000);
+        
+      }catch(e){
+        console.error("Ошибка соединения", e);
+        // В случае ошибки всё равно показываем отчет
+        setTimeout(() => {
+          showStep(6);
+          updateDebugInfo(payload, {action: "error", reason: "Ошибка соединения"});
+        }, 3000);
+      }
+    }
+  };
+
+  showStep(1);
+
+  // === МАСКА ТЕЛЕФОНА И DETECTOR PASTE ===
+  const phoneInput = document.getElementById("quizPhone");
+  const mask = IMask(phoneInput, {
+    mask: '+{7} (000) 000-00-00',
+    lazy: false,
+    placeholderChar: '_'
+  });
+
+  phoneInput.addEventListener('input', () => {
+    const digits = phoneInput.value.replace(/\D/g, '');
+    if (digits[1] && digits[1] !== '9') {
+      const corrected = '+7 (9' + digits.slice(2, 11).padEnd(9, '_');
+      phoneInput.value = corrected.replace(/_/g, '');
+      mask.updateValue();
+    }
+  });
+
+  phoneInput.addEventListener('paste', (e) => {
+    pushEvent("paste", "phone");
+  });
+</script>
+</body>
+</html>
